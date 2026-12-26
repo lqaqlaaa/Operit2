@@ -10,6 +10,21 @@ permissions:
   contents: read
 
 jobs:
+  test-provider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.95.0
+
+      - name: Test provider transport compatibility
+        run: cargo test --manifest-path core/Cargo.toml -p operit-providers codex_compat_tests --lib --locked
+
   build-android-runtime:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -50,7 +65,7 @@ jobs:
           retention-days: 1
 
   build-android-apk:
-    needs: build-android-runtime
+    needs: [build-android-runtime, test-provider]
     runs-on: windows-2025
     timeout-minutes: 180
     env:
