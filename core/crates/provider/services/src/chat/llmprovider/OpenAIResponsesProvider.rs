@@ -1400,3 +1400,69 @@ mod tests;
 #[cfg(test)]
 #[path = "../../../../tests/OpenAIResponsesProviderMediaRoleTests.rs"]
 mod media_role_tests;
+
+
+#[cfg(test)]
+mod codex_compat_tests {
+    use super::*;
+
+    fn header_value(headers: &[(String, String)], name: &str) -> String {
+        headers.iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(name))
+            .map(|(_, value)| value.clone())
+            .expect("header should exist")
+    }
+
+    #[test]
+    fn codex_fingerprint_expands_request_scoped_ids() {
+        let mut headers = vec![
+            ("originator".to_string(), "codex_cli_rs".to_string()),
+            ("User-Agent".to_string(), "codex_cli_rs/0.180.0 (Windows NT 10.0; Win64; x64) WindowsTerminal".to_string()),
+            ("session-id".to_string(), "{{session_id}}".to_string()),
+            ("thread-id".to_string(), "{{thread_id}}".to_string()),
+            ("x-client-request-id".to_string(), "{{request_id}}".to_string()),
+            ("x-codex-window-id".to_string(), "{{window_id}}".to_string()),
+        ];
+        let body = json!({"prompt_cache_key": "operit_resp_test_session"});
+        attach_codex_cli_identity_headers(&mut headers, &body);
+
+        assert_eq!(header_value(&headers, "session-id"), "operit_resp_test_session");
+        assert_eq!(header_value(&headers, "thread-id"), "operit_resp_test_session");
+        assert_eq!(header_value(&headers, "x-codex-window-id"), "operit_resp_test_session:0");
+        assert!(Uuid::parse_str(&header_value(&headers, "x-client-request-id")).is_ok());
+    }
+
+    #[test]
+    fn turn_guard_archives_old_text_history_and_keeps_recent_records() {
+        let mut input = vec![json!({
+            "type": "message",
+            "role": "user",
+            "content": [{"type": "input_text", "text": "initial request"}]
+        })];
+        for index in 0..100 {
+            input.push(json!({
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "output_text", "text": format!("assistant {index}")}]
+            }));
+            input.push(json!({
+                "type": "message",
+                "role": "user",
+                "content": [{"type": "input_text", "text": format!("user {index}")}]
+            }));
+        }
+
+        let mut body = json!({"input": input});
+        compact_responses_history_for_turn_limit(&mut body);
+
+        let compacted = body["input"].as_array().expect("input array");
+        let assistant_records = compacted.iter()
+            .filter(|item| item["role"].as_str() == Some("assistant"))
+            .count();
+        assert_eq!(assistant_records, 30);
+        let initial_text = compacted[0]["content"].to_string();
+        assert!(initial_text.contains("archived earlier conversation history"));
+        assert!(initial_text.contains("assistant 0"));
+        assert!(initial_text.contains("assistant 69"));
+    }
+}
