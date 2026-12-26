@@ -1,6 +1,7 @@
 // ignore_for_file: file_names
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -2698,6 +2699,34 @@ class _ProviderEditorDialogState extends State<_ProviderEditorDialog> {
                                       ),
                                       const SizedBox(height: 12),
                                     ],
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: TextButton.icon(
+                                        icon: const Icon(Icons.bolt_rounded, size: 18),
+                                        label: const Text('一键填入 Codex CLI 请求头预设'),
+                                        onPressed: () {
+                                          const preset = <String, String>{
+                                            'User-Agent': 'codex_cli_rs/0.180.0 (Windows NT 10.0; Win64; x64) WindowsTerminal',
+                                            'originator': 'codex_cli_rs',
+                                            'OpenAI-Beta': 'responses=experimental',
+                                            'X-Codex-Beta-Features': 'remote_compaction_v2',
+                                            'x-codex-exclude': 'tools,usage.attribution',
+                                            'x-codex-exclude-stream-fields': 'delta.sequence_number,reasoning.added.encrypted_content',
+                                            'x-openai-internal-codex-responses-lite': 'true',
+                                            'session-id': '{{session_id}}',
+                                            'thread-id': '{{thread_id}}',
+                                            'x-client-request-id': '{{request_id}}',
+                                            'x-codex-window-id': '{{window_id}}',
+                                          };
+                                          _customHeadersController.value = TextEditingValue(
+                                            text: const JsonEncoder.withIndent('  ').convert(preset),
+                                            selection: TextSelection.collapsed(
+                                              offset: const JsonEncoder.withIndent('  ').convert(preset).length,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
                                     ProviderCustomHeadersEditor(
                                       controller: _customHeadersController,
                                     ),
