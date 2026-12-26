@@ -137,10 +137,24 @@ jobs:
           path: tools/release/work/android-v8
           key: ${{ runner.os }}-${{ runner.arch }}-android-v8-${{ hashFiles('tools/build_scripts/prepare_android_v8.py', 'apps/flutter/native/operit-flutter-bridge/Cargo.lock') }}
 
-      - name: Build unsigned Android test APK
+      - name: Generate temporary Android test signing key
         shell: pwsh
         run: |
-          python tools/build_scripts/build_flutter_android.py --build-name 2.0.0 --build-number 79 --skip-signing --enforce-lockfile
+          $secretsDir = "tools/release/secrets"
+          New-Item -ItemType Directory -Force -Path $secretsDir | Out-Null
+          $keystore = Join-Path $secretsDir "operit2-test.keystore"
+          keytool -genkeypair -v -keystore $keystore -storepass "operit2-test" -keypass "operit2-test" -alias "operit2-test" -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Operit2 CI Test" -noprompt
+          @"
+          RELEASE_STORE_FILE=operit2-test.keystore
+          RELEASE_STORE_PASSWORD=operit2-test
+          RELEASE_KEY_ALIAS=operit2-test
+          RELEASE_KEY_PASSWORD=operit2-test
+          "@ | Set-Content -Path (Join-Path $secretsDir "android-signing.properties") -Encoding utf8
+
+      - name: Build signed Android test APK
+        shell: pwsh
+        run: |
+          python tools/build_scripts/build_flutter_android.py --build-name 2.0.0 --build-number 79 --enforce-lockfile
 
       - name: Upload Android test APK
         uses: actions/upload-artifact@v4
