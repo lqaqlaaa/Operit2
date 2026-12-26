@@ -529,16 +529,18 @@ fn compact_responses_history_for_turn_limit(request: &mut Value) {
 
     let mut compacted = input[..=first_user].to_vec();
     let Some(first_user_content) = compacted[first_user].get_mut("content") else { return; };
-    match first_user_content {
-        Value::Array(parts) => parts.push(json!({"type": "input_text", "text": archive_text})),
-        Value::String(original_text) => {
-            *first_user_content = json!([
-                {"type": "input_text", "text": original_text.clone()},
-                {"type": "input_text", "text": archive_text}
-            ]);
+    let updated_content = match first_user_content.clone() {
+        Value::Array(mut parts) => {
+            parts.push(json!({"type": "input_text", "text": archive_text}));
+            Value::Array(parts)
         }
+        Value::String(original_text) => json!([
+            {"type": "input_text", "text": original_text},
+            {"type": "input_text", "text": archive_text}
+        ]),
         _ => return,
-    }
+    };
+    *first_user_content = updated_content;
     compacted.extend(input[keep_from..].iter().cloned());
     object.insert("input".to_string(), Value::Array(compacted));
 }
