@@ -65,7 +65,7 @@ jobs:
           retention-days: 1
 
   build-android-apk:
-    needs: [build-android-runtime, test-provider]
+    needs: [build-android-runtime]
     runs-on: windows-2025
     timeout-minutes: 180
     env:
