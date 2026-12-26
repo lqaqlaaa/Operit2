@@ -2718,12 +2718,16 @@ class _ProviderEditorDialogState extends State<_ProviderEditorDialog> {
                                             'x-client-request-id': '{{request_id}}',
                                             'x-codex-window-id': '{{window_id}}',
                                           };
-                                          _customHeadersController.value = TextEditingValue(
-                                            text: const JsonEncoder.withIndent('  ').convert(preset),
-                                            selection: TextSelection.collapsed(
-                                              offset: const JsonEncoder.withIndent('  ').convert(preset).length,
-                                            ),
-                                          );
+                                          final encodedPreset =
+                                              const JsonEncoder.withIndent('  ')
+                                                  .convert(preset);
+                                          _customHeadersController.value =
+                                              TextEditingValue(
+                                                text: encodedPreset,
+                                                selection: TextSelection.collapsed(
+                                                  offset: encodedPreset.length,
+                                                ),
+                                              );
                                         },
                                       ),
                                     ),
